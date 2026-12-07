@@ -9,7 +9,7 @@
 > npm install --global @svgforge/svgforge
 > ```
 >
-> That's all. Anyway, I recommend you consider [`svgforge-ng`](https://github.com/svgforge/svgforge-ng): completely rewritten, with only small changes required for CLI and API.
+> That's all. From now on there will only be maintenance updates, for `svgforge`. Anyway, I recommend you consider [`svgforge-ng`](https://github.com/svgforge/svgforge-ng): completely rewritten, with only small changes required for CLI and API.
 
 [Command line interface](https://github.com/svgforge/svgforge-cli) for [svgforge](https://github.com/svgforge/svgforge) — create optimized **SVG sprites** of several types along with accompanying stylesheet resources and example documents.
 
