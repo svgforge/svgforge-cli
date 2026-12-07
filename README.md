@@ -2,6 +2,15 @@
 
 [![npm version][npm-image]][npm-url] [![Build Status][ci-image]][ci-url] [![Coverage Status][coveralls-image]][coveralls-url] [![npm downloads][npm-downloads]][npm-url] [![Socket][socket-image]][socket-url]
 
+> **This package is deprecated.** The CLI is now part of [`@svgforge/svgforge`](https://www.npmjs.com/package/@svgforge/svgforge) itself and ships the same `svgforge` binary. Switch with:
+>
+> ```bash
+> npm uninstall --global @svgforge/svgforge-cli
+> npm install --global @svgforge/svgforge
+> ```
+>
+> That's all — the command stays `svgforge`. Existing installs keep working, but this package gets no further updates. For new projects, consider [`svgforge-ng`](https://github.com/svgforge/svgforge-ng), a complete rewrite that needs only small changes to CLI and API usage.
+
 [Command line interface](https://github.com/svgforge/svgforge-cli) for [svgforge](https://github.com/svgforge/svgforge) — create optimized **SVG sprites** of several types along with accompanying stylesheet resources and example documents.
 
 The configuration options are [documented in the svgforge](https://github.com/svgforge/svgforge/blob/main/docs/configuration.md) library.

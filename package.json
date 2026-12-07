@@ -1,6 +1,6 @@
 {
   "name": "@svgforge/svgforge-cli",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "author": "svgforge (https://github.com/SpotlightOn)",
   "description": "Command line interface for svgforge \u2014 create SVG sprites & stacks with stylesheet resources",
   "homepage": "https://github.com/svgforge/svgforge-cli",
