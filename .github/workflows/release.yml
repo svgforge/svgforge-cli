@@ -12,13 +12,13 @@ env:
 permissions:
   contents: write
   packages: write # Publish to GitHub Packages
+  id-token: write # OIDC for npm trusted publishing
 
 jobs:
   publish:
     name: Publish to npm and GitHub
     runs-on: ubuntu-latest
     env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Clone repository
@@ -33,20 +33,29 @@ jobs:
           cache: true
           require-lockfile: true
 
-      - name: Verify version matches tag
+      - name: Resolve version
         run: |
-          PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          if [ "$PACKAGE_VERSION" != "$TAG_VERSION" ]; then
-            echo "Version mismatch: package.json has $PACKAGE_VERSION, tag is $GITHUB_REF_NAME"
-            exit 1
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            PACKAGE_VERSION=$(node -p "require('./package.json').version")
+            if [ "$PACKAGE_VERSION" != "$VERSION" ]; then
+              echo "Version mismatch: package.json has $PACKAGE_VERSION, tag is $GITHUB_REF_NAME"
+              exit 1
+            fi
+          else
+            VERSION=$(node -p "require('./package.json').version")
+            echo "Manual run on ${GITHUB_REF_NAME} — publishing $VERSION from package.json."
           fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
 
-      - name: Configure npm authentication
-        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-
-      - name: Publish to npm
-        run: pnpm publish --no-git-checks --access public
+      - name: Publish to npm (trusted publishing)
+        run: |
+          if npm view "@svgforge/svgforge-cli@${VERSION}" version >/dev/null 2>&1; then
+            echo "@svgforge/svgforge-cli@${VERSION} already exists on npm — skipping."
+            exit 0
+          fi
+          npm publish --access public
 
       - name: Configure GitHub Packages authentication
         run: |
@@ -54,11 +63,20 @@ jobs:
           echo "@svgforge:registry=https://npm.pkg.github.com" >> ~/.npmrc
 
       - name: Publish to GitHub Packages
-        run: pnpm publish --no-git-checks --access public --registry=https://npm.pkg.github.com
+        run: |
+          if npm view "@svgforge/svgforge-cli@${VERSION}" version \
+            --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "@svgforge/svgforge-cli@${VERSION} already exists on GitHub Packages — skipping."
+            exit 0
+          fi
+          npm publish --access public --registry=https://npm.pkg.github.com
 
       - name: Create GitHub release
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists — skipping."
+            exit 0
+          fi
           NOTES_FILE="release-notes.md"
           awk -v ver="$VERSION" '
             $0 ~ "^## " ver " " {flag = 1; print; next}
@@ -66,8 +84,8 @@ jobs:
             flag {print}
           ' CHANGELOG.md > "$NOTES_FILE"
           if [ -s "$NOTES_FILE" ]; then
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$NOTES_FILE"
+            gh release create "$TAG" --title "$TAG" --notes-file "$NOTES_FILE"
           else
             echo "No CHANGELOG section for v$VERSION — using generated notes." >&2
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$TAG" --title "$TAG" --generate-notes
           fi
